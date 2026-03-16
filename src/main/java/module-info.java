@@ -1,2 +1,3 @@
-module org.example.helloworld {
+module org.example.jabrefnativelab {
+    requires java.string.similarity;
 }

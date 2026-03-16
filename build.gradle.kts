@@ -2,6 +2,9 @@ plugins {
     id("java")
     id("application")
     id("org.graalvm.buildtools.native") version "0.11.1"
+
+    id("org.gradlex.java-module-dependencies") version "1.12.1"
+    id("org.gradlex.extra-java-module-info") version "1.14"
 }
 
 group =
@@ -17,20 +20,6 @@ application {
     mainClass.set("org.example.HelloWorld")
 }
 
-dependencies {
-    testImplementation(
-        platform(
-            "org.junit:junit-bom:5.10.0"
-        )
-    )
-    testImplementation(
-        "org.junit.jupiter:junit-jupiter"
-    )
-    testRuntimeOnly(
-        "org.junit.platform:junit-platform-launcher"
-    )
-}
-
 tasks.test {
     useJUnitPlatform()
 }
@@ -41,4 +30,9 @@ graalvmNative {
             imageName.set("hello")
         }
     }
+}
+
+extraJavaModuleInfo {
+    automaticModule("info.debatty:java-string-similarity", "java.string.similarity")
+    automaticModule("net.jcip:jcip-annotations", "net.jcip.annotations")
 }
