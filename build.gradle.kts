@@ -18,6 +18,10 @@ application {
 }
 
 dependencies {
+    implementation("jakarta.ws.rs:jakarta.ws.rs-api:4.0.0")
+    implementation("com.konghq:unirest-java-core:4.7.4")
+    implementation("com.konghq:unirest-modules-gson:4.7.4")
+
     testImplementation(
         platform(
             "org.junit:junit-bom:5.10.0"
