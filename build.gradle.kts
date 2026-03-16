@@ -18,6 +18,17 @@ application {
 }
 
 dependencies {
+    implementation("com.google.guava:guava:33.5.0-jre")
+
+    implementation("commons-io:commons-io:2.21.0")
+
+    implementation("org.apache.commons:commons-lang3:3.20.0")
+
+    implementation("org.apache.commons:commons-text:1.15.0")
+
+    implementation("org.apache.commons:commons-csv:1.14.1")
+
+
     testImplementation(
         platform(
             "org.junit:junit-bom:5.10.0"
