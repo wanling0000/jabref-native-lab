@@ -18,6 +18,9 @@ application {
 }
 
 dependencies {
+    implementation("org.apache.httpcomponents.core5:httpcore5:5.4.1")
+    implementation("org.jsoup:jsoup:1.22.1")
+
     testImplementation(
         platform(
             "org.junit:junit-bom:5.10.0"
