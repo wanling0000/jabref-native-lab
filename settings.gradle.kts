@@ -7,7 +7,8 @@ dependencyResolutionManagement {
 
     versionCatalogs {
         create("libs") {
-            version("java.string.similarity", "2.0.0")
+            version("org.apache.pdfbox", "3.0.6")
+            version("org.apache.xmpbox", "3.0.6")
         }
     }
 }
