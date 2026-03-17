@@ -1,19 +1,29 @@
 package org.example;
 
-import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.revwalk.RevCommit;
 
 public class HelloWorld {
     public static void main(String[] args) throws Exception {
-        System.out.println("Round6 PDFBox test");
+        System.out.println("Round7 JGit test");
 
-        PDDocument document = new PDDocument();
-        document.addPage(new PDPage());
+        Path repoDir = Path.of("build", "round7-repo");
+        Files.createDirectories(repoDir);
 
-        String outputPath = "build/round6-test.pdf";
-        document.save(outputPath);
-        document.close();
+        Git git = Git.init().setDirectory(repoDir.toFile()).call();
 
-        System.out.println("Created PDF: " + outputPath);
+        Path readme = repoDir.resolve("README.txt");
+        Files.writeString(readme, "Hello from JGit native-image test\n");
+
+        git.add().addFilepattern("README.txt").call();
+        RevCommit commit = git.commit().setMessage("Initial commit").call();
+
+        System.out.println("Created repo: " + repoDir);
+        System.out.println("Commit: " + commit.getFullMessage());
+
+        git.close();
     }
 }

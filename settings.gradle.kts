@@ -7,8 +7,7 @@ dependencyResolutionManagement {
 
     versionCatalogs {
         create("libs") {
-            version("org.apache.pdfbox", "3.0.6")
-            version("org.apache.xmpbox", "3.0.6")
+            version("org.eclipse.jgit", "7.5.0.202512021534-r")
         }
     }
 }
