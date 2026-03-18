@@ -18,7 +18,8 @@ Do not make assumptions on important decisions — get clarification first.
 
 ## Workflow Steps
 
-### [ ] Step: Technical Specification
+### [x] Step: Technical Specification
+<!-- chat-id: 1810c308-2898-4f60-9532-f02c9d6b950a -->
 
 Assess the task's difficulty, as underestimating it leads to poor outcomes.
 - easy: Straightforward implementation, trivial bug fix or feature
@@ -52,16 +53,62 @@ Save to `{@artifacts_path}/plan.md`. If the feature is trivial and doesn't warra
 
 ---
 
-### [ ] Step: Implementation
+### [ ] Phase 0: Baseline native binary (PicoCli + jablib core, no heavy deps)
 
-Implement the task according to the technical specification and general engineering best practices.
+Set up the native-image Gradle infrastructure in the lab project and produce a working native binary for the simplest jabkit commands (`--help`, `generate-citation-keys`, `check-consistency`). This validates the build toolchain end-to-end before adding complex dependencies.
 
-1. Break the task into steps where possible.
-2. Implement the required changes in the codebase
-3. If relevant, write unit tests alongside each change.
-4. Run relevant tests and linters in the end of each step.
-5. Perform basic manual verification if applicable.
-6. After completion, write a report to `{@artifacts_path}/report.md` describing:
-   - What was implemented
-   - How the solution was tested
-   - The biggest issues or challenges encountered
+- Add `graalvmNative` Gradle block to `jabkit/build.gradle.kts` with `--no-fallback` flag
+- Add `opens` directives to `module-info.java` for PicoCli annotation processing
+- Create `META-INF/native-image/` directory structure with initial `reflect-config.json` and `resource-config.json`
+- Create `native-image.properties` with baseline build args
+- Run `nativeCompile`, fix any missing class registrations
+- Create `src/nativeTest/bash/smoke_test.sh` with `--help` and `generate-citation-keys` tests
+- Wire smoke test into Gradle as `nativeSmokeTest` task
+- Verify: `./gradlew nativeCompile nativeSmokeTest` passes; binary < 50MB
+
+### [ ] Phase 1: Add Jackson + SLF4J/Log4j2 metadata
+
+Extend the native binary to support preferences parsing (Jackson) and proper logging (SLF4J/Log4j2) without reflection errors. This unblocks all jabkit commands that read configuration files.
+
+- Run tracing agent: `./gradlew test -Pnative.agent=true`
+- Review and curate generated `reflect-config.json` for Jackson and Log4j2 entries
+- Add `opens` for preference model packages to Jackson in `module-info.java`
+- Configure Log4j2 for native: use static config file, disable plugin discovery (`log4j2.disableJmx=true`)
+- Add `resource-config.json` entries for `log4j2.xml` and `.bib` schema resources
+- Verify: `preferences` command works in native binary; no reflection warnings in build output
+
+### [ ] Phase 2: Add Lucene (search command)
+
+Enable the `search` command in the native binary by resolving Lucene's ServiceLoader-based codec and analyzer discovery.
+
+- Identify all `META-INF/services` entries required by Lucene via tracing agent
+- Add `resource-config.json` entries for Lucene service provider files
+- Register Lucene codec/format implementation classes in `reflect-config.json`
+- Run `search` command smoke test against a sample `.bib` file with indexed entries
+- Document any Lucene features that remain excluded (e.g., specific analyzers)
+- Verify: `./gradlew nativeCompile nativeSmokeTest` including `search` test case
+
+### [ ] Phase 3: Add JGit (local Git repository operations only)
+
+Enable JGit-dependent jabkit functionality (e.g., `fetch` from local repo) in the native binary. Scope is limited to local-repo access only — no SSH or HTTP transports.
+
+- Run tracing agent during integration tests that exercise JGit code paths
+- Register JGit reflection entries (transport factories, config readers) in `reflect-config.json`
+- Add `jni-config.json` if JGit native SSH is reachable (exclude SSH transport from native scope)
+- Add `opens` for JGit-accessed jablib packages
+- Smoke test: `fetch` from a local Git repo
+- Document: SSH/HTTP transports are out of scope for native binary; note in `native-image.properties`
+- Verify: smoke test passes; no unresolved JGit reflection errors
+
+### [ ] Phase 4: PDFBox headless path + CI integration
+
+Introduce a `PdfOperations` interface to decouple PDFBox from the native binary, enabling metadata-only PDF operations without AWT/image-rendering dependencies. Wire the full native build into GitHub Actions CI.
+
+- Create `PdfOperations` interface in jablib with `readMetadata()` and `writeMetadata()` methods
+- Implement `PdfBoxOperations` as the JVM-backed impl (PDFBox, behind a feature flag)
+- Implement `HeadlessPdfOperations` using only PDFBox text extraction (no image rendering), registered for native
+- Add `--features=HeadlessPdfFeature` substitution or conditional registration in `native-image.properties`
+- Verify `pdf` command works in native binary for metadata read/write; assert no AWT class loading occurs
+- Create `.github/workflows/native-image.yml` with GraalVM setup, `nativeCompile`, and `nativeSmokeTest` steps
+- Gate CI job on changes to `jabkit/` or `jablib/` paths
+- Verify: CI pipeline green on `main`; smoke tests cover all four phases
